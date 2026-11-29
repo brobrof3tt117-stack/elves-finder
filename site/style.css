@@ -528,3 +528,30 @@ h1, h2, h3 {
   .plist li { grid-template-columns: 1fr auto; }
   .budget-left { font-size: 28px; }
 }
+
+/* MAINTENANCE MODE START: delete this whole block to bring the site back */
+body > * { display: none !important; }
+body {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+body::before {
+  content: "Sealed Elves Finder\A\AUnder maintenance until December 26.\ACheck back then!";
+  white-space: pre-line;
+  text-align: center;
+  font-family: "Fredoka", "Atkinson Hyperlegible", sans-serif;
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: #1d2b28;
+  background: #ffffff;
+  border-top: 8px solid #8a6fc7;
+  border-radius: 16px;
+  padding: 36px 32px;
+  max-width: 520px;
+  box-shadow: 0 6px 24px rgba(29, 43, 40, 0.12);
+}
+/* MAINTENANCE MODE END */
