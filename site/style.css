@@ -539,7 +539,7 @@ body {
   padding: 24px;
 }
 body::before {
-  content: "Sealed Elves Finder\A\AUnder maintenance until December 26.\ACheck back then!";
+  content: "Sealed Elves Finder\A\AUnder maintenance until December 26.\A Check back then!";
   white-space: pre-line;
   text-align: center;
   font-family: "Fredoka", "Atkinson Hyperlegible", sans-serif;
