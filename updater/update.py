@@ -54,6 +54,8 @@ TIMEOUT = 30
 
 # Official set pictures come from the LEGO wiki on Fandom (Brickipedia).
 FANDOM_API = "https://lego.fandom.com/api.php"
+# Backup picture source when Fandom has no page for a set (the magazine gifts).
+REBRICKABLE_PICTURE = "https://cdn.rebrickable.com/media/sets/{number}-1.jpg"
 FANDOM_HEADERS = {"User-Agent": "SealedElvesFinder/1.0 (personal hobby site; looks up each set picture once)"}
 
 # Small words ignored when matching a set by its name.
@@ -378,6 +380,14 @@ def match_set(title, sets, known_numbers):
     return hits[0] if len(hits) == 1 else None
 
 
+def listing_number(item):
+    """The eBay listing number, the same for every variation of one listing."""
+    if item.get("legacyItemId"):
+        return str(item["legacyItemId"])
+    parts = str(item.get("itemId") or "").split("|")
+    return parts[1] if len(parts) > 1 and parts[1] else str(item.get("itemId") or "")
+
+
 def fetch_all(ebay, sets, known_numbers, settings):
     """Run the broad searches and sort every good listing into its set.
     Returns (listings by set number, number of searches that worked)."""
@@ -393,9 +403,12 @@ def fetch_all(ebay, sets, known_numbers, settings):
         worked += 1
         for item in items:
             item_id = item.get("itemId")
-            if not item_id or item_id in seen:
+            # A listing with several variations comes back once per variation
+            # ("v1|<listing>|<variation>"), so count each listing number once.
+            listing_key = listing_number(item)
+            if not item_id or listing_key in seen:
                 continue
-            seen.add(item_id)
+            seen.add(listing_key)
             set_info = match_set(item.get("title", ""), sets, known_numbers)
             if not set_info:
                 continue
@@ -606,12 +619,29 @@ def update_images(sets, session=None):
         except Exception as e:  # any Fandom problem just means "try again tomorrow"
             print(f"Picture for {s['number']}: Fandom lookup failed ({e})")
             url = None
+        if not url:
+            try:
+                url = rebrickable_picture(session, s["number"])
+            except Exception as e:  # same rule: just try again tomorrow
+                print(f"Picture for {s['number']}: Rebrickable lookup failed ({e})")
+                url = None
         cache[s["number"]] = {"url": url, "checked": today}
         changed = True
-        print(f"Picture for {s['number']}: {'found' if url else 'none on Fandom, will use an eBay photo'}")
+        print(f"Picture for {s['number']}: {'found' if url else 'none on Fandom or Rebrickable, will use an eBay photo'}")
     if changed:
         IMAGES_FILE.write_text(json.dumps(cache, indent=1, sort_keys=True) + "\n", encoding="utf-8")
     return {n: e["url"] for n, e in cache.items() if e.get("url")}
+
+
+def rebrickable_picture(session, number):
+    """Backup picture from Rebrickable's public picture server, or None if it has none."""
+    url = REBRICKABLE_PICTURE.format(number=number)
+    r = session.get(url, headers=FANDOM_HEADERS, timeout=TIMEOUT, stream=True)
+    try:
+        ok = r.status_code == 200 and r.headers.get("Content-Type", "").startswith("image/")
+    finally:
+        r.close()
+    return url if ok else None
 
 
 # ===== main =====
