@@ -1,7 +1,7 @@
 name: Update eBay listings
 
 on:
-  # The hourly start comes from timer.yml (it has its own backup schedule),
+  # The hourly start comes from cron-job.org (it presses "Run workflow" each hour),
   # so there is no schedule here. That avoids two updates every hour.
   workflow_dispatch:
   push:
